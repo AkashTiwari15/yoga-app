@@ -1,0 +1,148 @@
+{% extends 'base.html' %}
+{% block title %}Dashboard — ZenFlow{% endblock %}
+
+{% block content %}
+<div class="page-header fade-in">
+  <div>
+    <h1 class="page-title">Good morning, <em style="font-style:italic;color:var(--accent2)">{{ user.name.split()[0] }}</em> 🌅</h1>
+    <p class="page-sub">Here's your wellness overview for today.</p>
+  </div>
+</div>
+
+<div class="content">
+  <!-- Stats Row -->
+  <div class="grid-4 fade-in fade-in-1" style="margin-bottom:20px">
+    <div class="card stat-card">
+      <div class="stat-number">{{ enrollments|length }}</div>
+      <div class="stat-label">Courses Enrolled</div>
+    </div>
+    <div class="card stat-card">
+      <div class="stat-number">{{ user.total_minutes }}</div>
+      <div class="stat-label">Minutes Practiced</div>
+    </div>
+    <div class="card stat-card">
+      <div class="stat-number">{{ recent_sessions|length }}</div>
+      <div class="stat-label">Recent Sessions</div>
+    </div>
+    <div class="card stat-card">
+      <div class="stat-number">{{ achievements|length }}</div>
+      <div class="stat-label">Achievements</div>
+    </div>
+  </div>
+
+  <div style="display:grid;grid-template-columns:1fr 340px;gap:20px">
+
+    <!-- Left Column -->
+    <div style="display:flex;flex-direction:column;gap:20px">
+
+      <!-- Active Courses -->
+      <div class="card fade-in fade-in-2">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px">
+          <h3 style="font-size:20px">My Courses</h3>
+          <a href="{{ url_for('courses') }}" class="btn btn-ghost btn-sm">Browse All</a>
+        </div>
+        {% if enrollments %}
+          {% for enr in enrollments %}
+          <div style="padding:16px;background:var(--bg3);border-radius:var(--radius-sm);margin-bottom:12px">
+            <div style="display:flex;align-items:flex-start;gap:12px">
+              <span style="font-size:28px">{{ enr.course.icon }}</span>
+              <div style="flex:1">
+                <div style="font-weight:500;margin-bottom:4px">{{ enr.course.title }}</div>
+                <div style="font-size:12px;color:var(--text2);margin-bottom:10px">{{ enr.completed_lessons }}/{{ enr.course.total_lessons }} lessons complete</div>
+                <div class="progress-bar">
+                  {% set pct = ((enr.completed_lessons / enr.course.total_lessons) * 100)|int if enr.course.total_lessons > 0 else 0 %}
+                  <div class="progress-fill purple" style="width:0%" data-width="{{ pct }}"></div>
+                </div>
+              </div>
+              <div style="text-align:right;flex-shrink:0">
+                <div style="font-size:22px;font-family:'Cormorant Garamond',serif;color:var(--accent2)">{{ pct }}%</div>
+                {% if enr.is_completed %}
+                  <div style="font-size:11px;color:var(--teal)">✓ Complete</div>
+                {% else %}
+                  <a href="{{ url_for('course_detail', course_id=enr.course.id) }}" class="btn btn-primary btn-sm" style="margin-top:6px">Continue</a>
+                {% endif %}
+              </div>
+            </div>
+          </div>
+          {% endfor %}
+        {% else %}
+          <div style="text-align:center;padding:32px;color:var(--text2)">
+            <div style="font-size:40px;margin-bottom:12px">🌱</div>
+            <div style="margin-bottom:16px">You haven't enrolled in any courses yet.</div>
+            <a href="{{ url_for('courses') }}" class="btn btn-primary">Explore Courses</a>
+          </div>
+        {% endif %}
+      </div>
+
+      <!-- Suggested Courses -->
+      {% if suggested %}
+      <div class="card fade-in fade-in-3">
+        <h3 style="font-size:20px;margin-bottom:16px">✨ Suggested for You</h3>
+        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px">
+          {% for c in suggested %}
+          <a href="{{ url_for('course_detail', course_id=c.id) }}" style="text-decoration:none">
+            <div style="background:var(--bg3);border-radius:var(--radius-sm);padding:16px;border:1px solid var(--border);transition:all 0.2s;cursor:pointer" onmouseover="this.style.borderColor='rgba(157,143,255,0.3)'" onmouseout="this.style.borderColor='var(--border)'">
+              <div style="font-size:28px;margin-bottom:8px">{{ c.icon }}</div>
+              <div style="font-size:14px;font-weight:500;color:var(--text);margin-bottom:4px">{{ c.title }}</div>
+              <div class="badge badge-{{ 'beginner' if c.level == 'Beginner' else 'intermediate' if c.level == 'Intermediate' else 'advanced' }}">{{ c.level }}</div>
+            </div>
+          </a>
+          {% endfor %}
+        </div>
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- Right Column -->
+    <div style="display:flex;flex-direction:column;gap:20px">
+
+      <!-- Recent Sessions -->
+      <div class="card fade-in fade-in-2">
+        <h3 style="font-size:20px;margin-bottom:16px">Recent Practice</h3>
+        {% if recent_sessions %}
+          {% for s in recent_sessions %}
+          <div style="display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--border)">
+            <div style="width:36px;height:36px;background:var(--glow);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:16px">🧘</div>
+            <div style="flex:1">
+              <div style="font-size:13px;font-weight:500">{{ s.lesson.title }}</div>
+              <div style="font-size:11px;color:var(--text3)">{{ s.completed_at.strftime('%b %d') }} · {{ s.duration_minutes }}min</div>
+            </div>
+          </div>
+          {% endfor %}
+        {% else %}
+          <div style="text-align:center;padding:20px;color:var(--text2);font-size:13px">No sessions yet. Start a lesson!</div>
+        {% endif %}
+      </div>
+
+      <!-- Achievements -->
+      <div class="card fade-in fade-in-3">
+        <h3 style="font-size:20px;margin-bottom:16px">Achievements</h3>
+        {% if achievements %}
+          {% for ach in achievements %}
+          <div style="display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--border)">
+            <div style="font-size:24px">{{ ach.icon }}</div>
+            <div>
+              <div style="font-size:13px;font-weight:500">{{ ach.title }}</div>
+              <div style="font-size:11px;color:var(--text3)">{{ ach.description }}</div>
+            </div>
+          </div>
+          {% endfor %}
+        {% else %}
+          <div style="text-align:center;padding:20px;color:var(--text2);font-size:13px">🌱 Complete lessons to earn achievements!</div>
+        {% endif %}
+        <a href="{{ url_for('progress') }}" class="btn btn-ghost btn-sm" style="width:100%;margin-top:12px;justify-content:center">View All Progress</a>
+      </div>
+
+      <!-- Quick Links -->
+      <div class="card fade-in fade-in-4">
+        <h3 style="font-size:20px;margin-bottom:16px">Quick Access</h3>
+        <div style="display:flex;flex-direction:column;gap:8px">
+          <a href="{{ url_for('poses') }}" class="btn btn-ghost" style="justify-content:flex-start">🧘 Pose Library</a>
+          <a href="{{ url_for('meditation') }}" class="btn btn-ghost" style="justify-content:flex-start">🌙 Meditation Timer</a>
+          <a href="{{ url_for('journal') }}" class="btn btn-ghost" style="justify-content:flex-start">📖 Write in Journal</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>ZenFlow — Sign In</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,400&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+  <style>
+    :root { --bg:#0d0e14;--surface:#1e2030;--accent:#9d8fff;--accent2:#c4b5fd;--rose:#f48fb1;--teal:#64d2c8;--text:#e8e9f0;--text2:#9899b0;--border:rgba(255,255,255,0.07);--border2:rgba(255,255,255,0.15); }
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+    body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;display:flex;align-items:center;justify-content:center;overflow:hidden;}
+    h1,h2{font-family:'Cormorant Garamond',serif;font-weight:400;}
+    .bg {position:fixed;inset:0;z-index:0;}
+    .orb{position:absolute;border-radius:50%;filter:blur(80px);opacity:0.35;}
+    .orb-1{width:500px;height:500px;background:rgba(124,106,247,0.2);top:-100px;left:-100px;animation:float 10s ease-in-out infinite;}
+    .orb-2{width:400px;height:400px;background:rgba(100,210,200,0.12);bottom:-80px;right:-80px;animation:float 12s ease-in-out infinite reverse;}
+    @keyframes float{0%,100%{transform:translate(0,0);}50%{transform:translate(20px,-20px);}}
+    .card{position:relative;z-index:1;background:rgba(30,32,48,0.75);backdrop-filter:blur(20px);border:1px solid var(--border2);border-radius:24px;padding:48px 40px;width:100%;max-width:420px;}
+    .brand{text-align:center;margin-bottom:36px;}
+    .brand-icon{font-size:36px;filter:drop-shadow(0 0 12px rgba(157,143,255,0.5));}
+    .brand-name{font-family:'Cormorant Garamond',serif;font-size:28px;color:var(--accent2);margin-top:8px;}
+    .form-group{margin-bottom:18px;}
+    label{display:block;font-size:12px;color:var(--text2);letter-spacing:0.08em;text-transform:uppercase;margin-bottom:6px;}
+    input{width:100%;background:rgba(255,255,255,0.04);border:1px solid var(--border);border-radius:10px;padding:12px 16px;color:var(--text);font-size:14px;font-family:'DM Sans',sans-serif;transition:all 0.2s;}
+    input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(157,143,255,0.1);}
+    input::placeholder{color:var(--text2);}
+    .btn{width:100%;padding:13px;border-radius:50px;font-size:15px;font-weight:500;font-family:'DM Sans',sans-serif;cursor:pointer;border:none;background:linear-gradient(135deg,#7c6af7,#9d8fff);color:white;box-shadow:0 4px 16px rgba(124,106,247,0.4);transition:all 0.3s;margin-top:8px;}
+    .btn:hover{transform:translateY(-1px);box-shadow:0 6px 24px rgba(124,106,247,0.5);}
+    .divider{text-align:center;color:var(--text2);font-size:13px;margin:20px 0;position:relative;}
+    .divider::before,.divider::after{content:'';position:absolute;top:50%;width:40%;height:1px;background:var(--border);}
+    .divider::before{left:0;} .divider::after{right:0;}
+    .link-row{text-align:center;font-size:13px;color:var(--text2);margin-top:18px;}
+    .link-row a{color:var(--accent2);text-decoration:none;font-weight:500;}
+    .link-row a:hover{color:var(--accent);}
+    .flash{padding:10px 14px;border-radius:8px;font-size:13px;margin-bottom:16px;background:rgba(244,143,177,0.1);border:1px solid rgba(244,143,177,0.3);color:var(--rose);}
+    .back{position:fixed;top:24px;left:24px;z-index:2;color:var(--text2);text-decoration:none;font-size:13px;display:flex;align-items:center;gap:6px;}
+    .back:hover{color:var(--text);}
+  </style>
+</head>
+<body>
+<div class="bg"><div class="orb orb-1"></div><div class="orb orb-2"></div></div>
+<a href="{{ url_for('index') }}" class="back">← ZenFlow</a>
+<div class="card">
+  <div class="brand">
+    <div class="brand-icon">☯</div>
+    <div class="brand-name">Welcome Back</div>
+  </div>
+  {% with messages = get_flashed_messages(with_categories=True) %}
+    {% for cat, msg in messages %}<div class="flash">⚠ {{ msg }}</div>{% endfor %}
+  {% endwith %}
+  <form method="POST" action="{{ url_for('login') }}">
+    <div class="form-group">
+      <label>Email</label>
+      <input type="email" name="email" placeholder="you@example.com" required/>
+    </div>
+    <div class="form-group">
+      <label>Password</label>
+      <input type="password" name="password" placeholder="••••••••" required/>
+    </div>
+    <button type="submit" class="btn">Sign In →</button>
+  </form>
+  <div class="link-row">Don't have an account? <a href="{{ url_for('register') }}">Create one</a></div>
+</div>
+</body>
+</html>

@@ -1,0 +1,59 @@
+{% extends 'base.html' %}
+{% block title %}Courses — ZenFlow{% endblock %}
+
+{% block content %}
+<div class="page-header fade-in">
+  <div>
+    <h1 class="page-title">Explore <em style="font-style:italic;color:var(--accent2)">Courses</em></h1>
+    <p class="page-sub">Find the perfect practice for your level and intention.</p>
+  </div>
+</div>
+
+<div class="content">
+  <!-- Filters -->
+  <div class="fade-in fade-in-1" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:24px">
+    <a href="{{ url_for('courses') }}" class="btn {% if not level and not category %}btn-primary{% else %}btn-ghost{% endif %} btn-sm">All</a>
+    {% for lv in ['Beginner','Intermediate','Advanced'] %}
+    <a href="{{ url_for('courses', level=lv) }}" class="btn {% if level==lv %}btn-primary{% else %}btn-ghost{% endif %} btn-sm">{{ lv }}</a>
+    {% endfor %}
+    {% for cat in ['Morning','Strength','Restoration','Traditional','Balance','Flexibility'] %}
+    <a href="{{ url_for('courses', category=cat) }}" class="btn {% if category==cat %}btn-primary{% else %}btn-ghost{% endif %} btn-sm">{{ cat }}</a>
+    {% endfor %}
+  </div>
+
+  <!-- Grid -->
+  <div class="grid-3 fade-in fade-in-2">
+    {% for course in courses %}
+    <div style="background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:28px;transition:all 0.3s;position:relative;overflow:hidden" onmouseover="this.style.borderColor='rgba(157,143,255,0.3)';this.style.transform='translateY(-4px)'" onmouseout="this.style.borderColor='var(--border)';this.style.transform='translateY(0)'">
+      <!-- Color strip -->
+      <div style="position:absolute;top:0;left:0;right:0;height:3px;background:{{ course.color }};border-radius:20px 20px 0 0;opacity:0.8"></div>
+      
+      <div style="font-size:40px;margin-bottom:16px">{{ course.icon }}</div>
+      <div style="margin-bottom:6px">
+        <span class="badge badge-{{ 'beginner' if course.level == 'Beginner' else 'intermediate' if course.level == 'Intermediate' else 'advanced' }}">{{ course.level }}</span>
+        <span style="font-size:11px;color:var(--text3);margin-left:8px">{{ course.category }}</span>
+      </div>
+      <h3 style="font-size:22px;margin:10px 0 8px">{{ course.title }}</h3>
+      <p style="font-size:13px;color:var(--text2);line-height:1.6;margin-bottom:16px">{{ course.description }}</p>
+      <div style="display:flex;gap:16px;font-size:12px;color:var(--text3);margin-bottom:20px">
+        <span>📚 {{ course.total_lessons }} lessons</span>
+        <span>⏱ {{ course.duration_weeks }} weeks</span>
+      </div>
+
+      {% if course.id in enrolled_ids %}
+        <a href="{{ url_for('course_detail', course_id=course.id) }}" class="btn btn-secondary btn-sm" style="width:100%;justify-content:center">▶ Continue Learning</a>
+      {% else %}
+        <a href="{{ url_for('course_detail', course_id=course.id) }}" class="btn btn-primary btn-sm" style="width:100%;justify-content:center">View Course →</a>
+      {% endif %}
+    </div>
+    {% endfor %}
+  </div>
+
+  {% if not courses %}
+  <div style="text-align:center;padding:64px;color:var(--text2)">
+    <div style="font-size:48px;margin-bottom:16px">🔍</div>
+    <div>No courses match your filter. <a href="{{ url_for('courses') }}" style="color:var(--accent2)">Clear filters</a></div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

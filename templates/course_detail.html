@@ -1,0 +1,69 @@
+{% extends 'base.html' %}
+{% block title %}{{ course.title }} — ZenFlow{% endblock %}
+
+{% block content %}
+<div class="page-header fade-in">
+  <div>
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
+      <a href="{{ url_for('courses') }}" style="color:var(--text3);text-decoration:none;font-size:13px">← Courses</a>
+      <span style="color:var(--text3)">/</span>
+      <span style="font-size:13px;color:var(--text2)">{{ course.title }}</span>
+    </div>
+    <h1 class="page-title"><span style="font-size:48px">{{ course.icon }}</span> {{ course.title }}</h1>
+    <p class="page-sub">{{ course.description }}</p>
+  </div>
+  <div style="display:flex;flex-direction:column;gap:8px;align-items:flex-end">
+    <div style="display:flex;gap:8px">
+      <span class="badge badge-{{ 'beginner' if course.level == 'Beginner' else 'intermediate' if course.level == 'Intermediate' else 'advanced' }}">{{ course.level }}</span>
+      <span class="badge" style="background:var(--surface2);color:var(--text2)">{{ course.category }}</span>
+    </div>
+    <div style="font-size:13px;color:var(--text2)">{{ course.total_lessons }} lessons · {{ course.duration_weeks }} weeks</div>
+    {% if not enrollment %}
+    <form method="POST" action="{{ url_for('enroll', course_id=course.id) }}">
+      <button type="submit" class="btn btn-primary">Enroll Now →</button>
+    </form>
+    {% else %}
+    <div class="btn btn-secondary" style="cursor:default">✓ Enrolled</div>
+    {% endif %}
+  </div>
+</div>
+
+<div class="content">
+  {% if enrollment %}
+  <!-- Progress -->
+  <div class="card fade-in fade-in-1" style="margin-bottom:20px">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
+      <h3 style="font-size:18px">Your Progress</h3>
+      {% set pct = ((enrollment.completed_lessons / course.total_lessons) * 100)|int if course.total_lessons > 0 else 0 %}
+      <span style="font-family:'Cormorant Garamond',serif;font-size:28px;color:var(--accent2)">{{ pct }}%</span>
+    </div>
+    <div class="progress-bar" style="height:8px">
+      <div class="progress-fill purple" style="width:0%" data-width="{{ pct }}"></div>
+    </div>
+    <div style="font-size:12px;color:var(--text2);margin-top:8px">{{ enrollment.completed_lessons }} of {{ course.total_lessons }} lessons completed</div>
+  </div>
+  {% endif %}
+
+  <!-- Lessons -->
+  <div class="card fade-in fade-in-2">
+    <h3 style="font-size:20px;margin-bottom:20px">Course Curriculum</h3>
+    {% for lesson in lessons %}
+    {% set is_done = lesson.id in completed_sessions %}
+    <div style="display:flex;align-items:center;gap:14px;padding:14px;border-radius:var(--radius-sm);margin-bottom:8px;background:{% if is_done %}rgba(100,210,200,0.05){% else %}var(--bg3){% endif %};border:1px solid {% if is_done %}rgba(100,210,200,0.2){% else %}var(--border){% endif %};transition:all 0.2s">
+      <div style="width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:600;flex-shrink:0;background:{% if is_done %}rgba(100,210,200,0.2){% else %}var(--surface2){% endif %};color:{% if is_done %}var(--teal){% else %}var(--text2){% endif %}">
+        {% if is_done %}✓{% else %}{{ lesson.order }}{% endif %}
+      </div>
+      <div style="flex:1">
+        <div style="font-weight:500;font-size:14px;color:{% if is_done %}var(--teal){% else %}var(--text){% endif %}">{{ lesson.title }}</div>
+        <div style="font-size:12px;color:var(--text3);margin-top:2px">{{ lesson.duration_minutes }} min</div>
+      </div>
+      {% if enrollment %}
+      <a href="{{ url_for('lesson', lesson_id=lesson.id) }}" class="btn {% if is_done %}btn-ghost{% else %}btn-primary{% endif %} btn-sm">
+        {% if is_done %}Review{% else %}▶ Start{% endif %}
+      </a>
+      {% endif %}
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,237 @@
+{% extends 'base.html' %}
+{% block title %}{{ lesson.title }} — ZenFlow{% endblock %}
+
+{% block extra_head %}
+<style>
+  .pose-timer{display:flex;align-items:center;justify-content:center;width:76px;height:76px;border-radius:50%;background:var(--glow);border:2px solid rgba(157,143,255,0.3);font-size:13px;color:var(--accent2);font-weight:600;flex-shrink:0;}
+  .mood-btn{width:44px;height:44px;border-radius:50%;border:2px solid var(--border);background:var(--surface2);cursor:pointer;font-size:20px;display:flex;align-items:center;justify-content:center;transition:all 0.2s;}
+  .mood-btn.selected{border-color:var(--accent);background:var(--glow);transform:scale(1.1);}
+  .mood-btn:hover{border-color:var(--border2);transform:scale(1.05);}
+  .video-wrapper{position:relative;padding-bottom:56.25%;height:0;overflow:hidden;border-radius:16px 16px 0 0;background:#000;}
+  .video-wrapper iframe{position:absolute;top:0;left:0;width:100%;height:100%;border:none;}
+  .video-thumb{position:relative;cursor:pointer;overflow:hidden;border-radius:16px 16px 0 0;background:#000;aspect-ratio:16/9;display:flex;align-items:center;justify-content:center;}
+  .video-thumb img{width:100%;height:100%;object-fit:cover;opacity:0.82;transition:opacity 0.3s;display:block;}
+  .video-thumb:hover img{opacity:1;}
+  .play-btn{position:absolute;width:72px;height:72px;background:rgba(124,106,247,0.92);border-radius:50%;display:flex;align-items:center;justify-content:center;transition:all 0.3s;box-shadow:0 8px 32px rgba(124,106,247,0.5);}
+  .video-thumb:hover .play-btn{transform:scale(1.12);background:#7c6af7;}
+  .play-icon{width:0;height:0;border-style:solid;border-width:14px 0 14px 28px;border-color:transparent transparent transparent white;margin-left:6px;}
+  .pose-row{display:grid;grid-template-columns:160px 1fr 76px;gap:16px;align-items:center;padding:16px;background:var(--bg3);border-radius:var(--radius-sm);margin-bottom:12px;border:1px solid var(--border);}
+  .pose-photo-box{border-radius:10px;overflow:hidden;height:120px;background:var(--surface2);display:flex;align-items:center;justify-content:center;}
+  .pose-photo-box img{width:100%;height:120px;object-fit:cover;object-position:top center;display:block;}
+</style>
+{% endblock %}
+
+{% block content %}
+
+{# YouTube video IDs — real yoga sessions, mapped by lesson order #}
+{% set video_map = {
+   1:'v7AYKMP6rOE',  2:'VaoV1PrYft4',  3:'b1H3xO3x_Js',  4:'oX6I6vs1EFs',
+   5:'sTANio_2E0Q',  6:'psedCCHPXjQ',  7:'jn4lM5PBH3Q',  8:'Eml2xnoLpYE',
+   9:'v7AYKMP6rOE', 10:'VaoV1PrYft4', 11:'b1H3xO3x_Js', 12:'oX6I6vs1EFs',
+  13:'sTANio_2E0Q', 14:'psedCCHPXjQ', 15:'jn4lM5PBH3Q', 16:'Eml2xnoLpYE',
+  17:'v7AYKMP6rOE', 18:'VaoV1PrYft4', 19:'b1H3xO3x_Js', 20:'oX6I6vs1EFs',
+  21:'sTANio_2E0Q', 22:'psedCCHPXjQ', 23:'jn4lM5PBH3Q', 24:'Eml2xnoLpYE'
+} %}
+{% set vid_id = video_map.get(lesson.order, 'v7AYKMP6rOE') %}
+
+{# Unsplash yoga pose photos — real humans demonstrating each pose #}
+{% set pose_images = {
+  'Mountain Pose':  'https://images.unsplash.com/photo-1506126613408-eca07ce68773?w=320&h=240&fit=crop&crop=top',
+  'Downward Dog':   'https://images.unsplash.com/photo-1575052814086-f385e2e2ad1b?w=320&h=240&fit=crop&crop=top',
+  'Warrior I':      'https://images.unsplash.com/photo-1544367567-0f2fcb009e0b?w=320&h=240&fit=crop&crop=top',
+  'Warrior II':     'https://images.unsplash.com/photo-1588286840104-8957b019727f?w=320&h=240&fit=crop&crop=top',
+  'Tree Pose':      'https://images.unsplash.com/photo-1510894347713-fc3dc6166086?w=320&h=240&fit=crop&crop=top',
+  "Child's Pose":   'https://images.unsplash.com/photo-1552196563-55cd4e45efb3?w=320&h=240&fit=crop&crop=top',
+  'Cobra Pose':     'https://images.unsplash.com/photo-1597452485669-2c7bb5fef90d?w=320&h=240&fit=crop&crop=top',
+  'Pigeon Pose':    'https://images.unsplash.com/photo-1599447421416-3414500d18a5?w=320&h=240&fit=crop&crop=top',
+  'Crow Pose':      'https://images.unsplash.com/photo-1611365892117-00ac5ef43c90?w=320&h=240&fit=crop&crop=top',
+  'Headstand':      'https://images.unsplash.com/photo-1566501206188-5dd0cf160a0e?w=320&h=240&fit=crop&crop=top',
+  'Bridge Pose':    'https://images.unsplash.com/photo-1603988363607-e1e4a66962c6?w=320&h=240&fit=crop&crop=top',
+  'Triangle Pose':  'https://images.unsplash.com/photo-1518611012118-696072aa579a?w=320&h=240&fit=crop&crop=top'
+} %}
+
+<div class="page-header fade-in">
+  <div>
+    <a href="{{ url_for('course_detail', course_id=lesson.course.id) }}"
+       style="color:var(--text3);text-decoration:none;font-size:13px">← {{ lesson.course.title }}</a>
+    <h1 class="page-title" style="margin-top:8px">{{ lesson.title }}</h1>
+    <p class="page-sub">{{ lesson.duration_minutes }} min · {{ lesson.description }}</p>
+  </div>
+  {% if already_done %}
+  <div class="badge" style="background:rgba(100,210,200,0.15);color:var(--teal);padding:8px 16px;font-size:14px">✓ Completed</div>
+  {% endif %}
+</div>
+
+<div class="content">
+  <div style="display:grid;grid-template-columns:1fr 320px;gap:20px">
+
+    <!-- Main column -->
+    <div style="display:flex;flex-direction:column;gap:20px">
+
+      <!-- Video card -->
+      <div class="card fade-in" style="padding:0;overflow:hidden;border-radius:20px">
+        <div id="video-container">
+          <div class="video-thumb" onclick="loadVideo('{{ vid_id }}')">
+            <img src="https://img.youtube.com/vi/{{ vid_id }}/maxresdefault.jpg"
+                 onerror="this.src='https://img.youtube.com/vi/{{ vid_id }}/hqdefault.jpg'"
+                 alt="{{ lesson.title }} yoga video"/>
+            <div class="play-btn"><div class="play-icon"></div></div>
+          </div>
+        </div>
+        <div style="padding:20px 24px 24px">
+          <div style="font-family:'Cormorant Garamond',serif;font-size:20px;margin-bottom:8px">
+            {{ lesson.title }}
+          </div>
+          <div style="font-size:13px;color:var(--text2);display:flex;gap:16px;flex-wrap:wrap">
+            <span>⏱ {{ lesson.duration_minutes }} min</span>
+            <span>📚 {{ lesson.course.title }}</span>
+            <span>🎯 {{ lesson.course.level }}</span>
+            <span>📖 Lesson {{ lesson.order }} / {{ lesson.course.total_lessons }}</span>
+          </div>
+          <p style="margin-top:12px;font-size:13px;color:var(--text2);line-height:1.7">{{ lesson.description }}</p>
+        </div>
+      </div>
+
+      <!-- Poses with real photos -->
+      {% if poses %}
+      <div class="card fade-in fade-in-1">
+        <h3 style="font-size:20px;margin-bottom:20px">🧘 Poses in This Lesson</h3>
+        {% for lp in poses %}
+        {% set img_url = pose_images.get(lp.pose.name, '') %}
+        <div class="pose-row">
+
+          <!-- Photo -->
+          <div class="pose-photo-box">
+            {% if img_url %}
+            <img src="{{ img_url }}"
+                 alt="{{ lp.pose.name }}"
+                 onerror="this.style.display='none';this.nextElementSibling.style.display='flex'"/>
+            <div style="display:none;width:100%;height:120px;align-items:center;justify-content:center;font-size:52px;background:var(--bg3)">{{ lp.pose.emoji }}</div>
+            {% else %}
+            <div style="font-size:52px">{{ lp.pose.emoji }}</div>
+            {% endif %}
+          </div>
+
+          <!-- Info -->
+          <div>
+            <div style="font-weight:600;font-size:15px;margin-bottom:2px">{{ lp.pose.name }}</div>
+            <div style="font-size:12px;font-style:italic;color:var(--accent2);margin-bottom:8px">{{ lp.pose.sanskrit }}</div>
+            <div style="display:flex;gap:6px;margin-bottom:8px">
+              <span class="badge badge-{{ 'beginner' if lp.pose.difficulty=='Beginner' else 'intermediate' if lp.pose.difficulty=='Intermediate' else 'advanced' }}">{{ lp.pose.difficulty }}</span>
+              <span class="badge" style="background:var(--surface2);color:var(--text2)">{{ lp.pose.category }}</span>
+            </div>
+            <div style="font-size:12px;color:var(--text2);line-height:1.55;margin-bottom:8px">{{ lp.pose.description }}</div>
+            <div style="font-size:11px;color:var(--teal);background:rgba(100,210,200,0.08);padding:7px 10px;border-radius:6px;border-left:2px solid var(--teal)">
+              ✦ {{ lp.pose.benefits }}
+            </div>
+          </div>
+
+          <!-- Hold timer -->
+          <div class="pose-timer">{{ lp.duration_seconds }}s</div>
+        </div>
+        {% endfor %}
+      </div>
+      {% endif %}
+
+    </div><!-- /main col -->
+
+    <!-- Sidebar -->
+    <div style="display:flex;flex-direction:column;gap:16px">
+
+      <!-- Session logger -->
+      <div class="card fade-in" id="complete-card">
+        <h3 style="font-size:18px;margin-bottom:16px">Log This Session</h3>
+        <div style="margin-bottom:16px">
+          <div style="font-size:11px;color:var(--text2);margin-bottom:8px;text-transform:uppercase;letter-spacing:0.1em">Before practice</div>
+          <div style="display:flex;gap:8px" id="mood-before-group">
+            {% for i,emoji in [(1,'😔'),(2,'😕'),(3,'😐'),(4,'🙂'),(5,'😊')] %}
+            <div class="mood-btn" data-mood="{{ i }}" onclick="selectMood('before',{{ i }})">{{ emoji }}</div>
+            {% endfor %}
+          </div>
+        </div>
+        <div style="margin-bottom:20px">
+          <div style="font-size:11px;color:var(--text2);margin-bottom:8px;text-transform:uppercase;letter-spacing:0.1em">After practice</div>
+          <div style="display:flex;gap:8px" id="mood-after-group">
+            {% for i,emoji in [(1,'😔'),(2,'😕'),(3,'😐'),(4,'🙂'),(5,'😊')] %}
+            <div class="mood-btn" data-mood="{{ i }}" onclick="selectMood('after',{{ i }})">{{ emoji }}</div>
+            {% endfor %}
+          </div>
+        </div>
+        {% if not already_done %}
+        <button class="btn btn-primary" style="width:100%;justify-content:center" onclick="completeLesson()">✓ Mark as Complete</button>
+        {% else %}
+        <div class="btn btn-secondary" style="width:100%;justify-content:center;cursor:default">✓ Already Completed</div>
+        {% endif %}
+      </div>
+
+      <!-- Class info -->
+      <div class="card fade-in fade-in-1">
+        <h3 style="font-size:18px;margin-bottom:14px">Class Info</h3>
+        <div style="display:flex;flex-direction:column;gap:10px;font-size:13px;color:var(--text2)">
+          <div style="display:flex;gap:10px">🎯 Level: <strong style="color:var(--text)">{{ lesson.course.level }}</strong></div>
+          <div style="display:flex;gap:10px">⏱ Duration: <strong style="color:var(--text)">{{ lesson.duration_minutes }} min</strong></div>
+          <div style="display:flex;gap:10px">🧘 Poses: <strong style="color:var(--text)">{{ poses|length }}</strong></div>
+          <div style="display:flex;gap:10px">📖 Lesson <strong style="color:var(--text)">{{ lesson.order }}</strong> of {{ lesson.course.total_lessons }}</div>
+        </div>
+      </div>
+
+      <!-- Navigation -->
+      <div class="card fade-in fade-in-2">
+        <h3 style="font-size:18px;margin-bottom:14px">Navigate</h3>
+        {% if prev_lesson %}
+        <a href="{{ url_for('lesson', lesson_id=prev_lesson.id) }}" class="btn btn-ghost"
+           style="width:100%;justify-content:flex-start;margin-bottom:8px;font-size:12px">
+          ← {{ prev_lesson.title[:30] }}
+        </a>
+        {% endif %}
+        {% if next_lesson %}
+        <a href="{{ url_for('lesson', lesson_id=next_lesson.id) }}" class="btn btn-primary"
+           style="width:100%;justify-content:center;font-size:12px">
+          {{ next_lesson.title[:26] }} →
+        </a>
+        {% else %}
+        <div style="text-align:center;padding:10px;color:var(--teal);font-size:13px">🎉 Final lesson!</div>
+        {% endif %}
+      </div>
+
+    </div><!-- /sidebar -->
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let moodBefore=3, moodAfter=3;
+function selectMood(type,val){
+  const g=document.getElementById('mood-'+type+'-group');
+  g.querySelectorAll('.mood-btn').forEach(b=>b.classList.remove('selected'));
+  g.querySelector('[data-mood="'+val+'"]').classList.add('selected');
+  if(type==='before') moodBefore=val; else moodAfter=val;
+}
+function loadVideo(id){
+  document.getElementById('video-container').innerHTML=
+    `<div class="video-wrapper"><iframe
+      src="https://www.youtube.com/embed/${id}?autoplay=1&rel=0&modestbranding=1"
+      allow="accelerometer;autoplay;clipboard-write;encrypted-media;gyroscope;picture-in-picture"
+      allowfullscreen></iframe></div>`;
+}
+function completeLesson(){
+  fetch('/complete_lesson/{{ lesson.id }}',{
+    method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({mood_before:moodBefore,mood_after:moodAfter})
+  }).then(r=>r.json()).then(d=>{
+    if(d.success){
+      document.getElementById('complete-card').innerHTML=`
+        <div style="text-align:center;padding:24px">
+          <div style="font-size:52px;margin-bottom:12px">🎉</div>
+          <div style="font-family:'Cormorant Garamond',serif;font-size:22px;color:var(--teal)">Session Logged!</div>
+          <div style="color:var(--text2);font-size:13px;margin-top:8px">Great work on your practice.</div>
+        </div>`;
+      {% if next_lesson %}
+      setTimeout(()=>window.location.href='{{ url_for("lesson",lesson_id=next_lesson.id) }}',2500);
+      {% endif %}
+    }
+  });
+}
+</script>
+{% endblock %}

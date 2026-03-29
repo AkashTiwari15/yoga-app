@@ -1,0 +1,456 @@
+{% extends 'base.html' %}
+{% block title %}Pose Library — ZenFlow{% endblock %}
+
+{% block extra_head %}
+<style>
+  .pose-card{background:var(--surface);border:1px solid var(--border);border-radius:20px;overflow:hidden;transition:all 0.35s;}
+  .pose-card:hover{border-color:rgba(157,143,255,0.4);transform:translateY(-5px);box-shadow:0 16px 48px rgba(0,0,0,0.35);}
+  .pose-anim-wrap{width:100%;height:220px;position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden;}
+  .pose-body-card{padding:20px;}
+
+  /* ── Shared figure styles ── */
+  .fig svg{overflow:visible;}
+
+  /* HEAD */
+  .head{fill:none;stroke:var(--fig-color);stroke-width:3;stroke-linecap:round;}
+  .head-fill{fill:var(--fig-color);opacity:0.15;}
+
+  /* BODY LINES */
+  .limb{fill:none;stroke:var(--fig-color);stroke-width:3;stroke-linecap:round;stroke-linejoin:round;}
+
+  /* GLOW DOT joints */
+  .joint{fill:var(--fig-color);opacity:0.5;}
+
+  /* ── Animations ── */
+  @keyframes breathe{0%,100%{transform:scaleY(1)}50%{transform:scaleY(1.04)}}
+  @keyframes sway{0%,100%{transform:rotate(0deg)}50%{transform:rotate(3deg)}}
+  @keyframes float-up{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+  @keyframes pulse-glow{0%,100%{opacity:0.12}50%{opacity:0.28}}
+  @keyframes arm-wave{0%,100%{transform:rotate(0deg)}50%{transform:rotate(-12deg)}}
+  @keyframes leg-rock{0%,100%{transform:rotate(0deg)}50%{transform:rotate(4deg)}}
+  @keyframes cobra-lift{0%,100%{transform:translateY(0) rotate(0deg)}50%{transform:translateY(-5px) rotate(3deg)}}
+  @keyframes tree-balance{0%,100%{transform:rotate(-1deg)}50%{transform:rotate(1deg)}}
+  @keyframes warrior-pulse{0%,100%{transform:scaleX(1)}50%{transform:scaleX(1.02)}}
+  @keyframes crow-hover{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+  @keyframes head-shake{0%,100%{transform:rotate(0deg)}25%{transform:rotate(-3deg)}75%{transform:rotate(3deg)}}
+  @keyframes pigeon-open{0%,100%{transform:rotate(0deg)}50%{transform:rotate(5deg)}}
+  @keyframes bridge-lift{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+  @keyframes spin-slow{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+  @keyframes triangle-sway{0%,100%{transform:skewX(0deg)}50%{transform:skewX(2deg)}}
+
+  .anim-breathe{animation:breathe 3s ease-in-out infinite;transform-origin:center;}
+  .anim-sway{animation:sway 4s ease-in-out infinite;transform-origin:bottom center;}
+  .anim-float{animation:float-up 3s ease-in-out infinite;}
+  .anim-cobra{animation:cobra-lift 3s ease-in-out infinite;transform-origin:50% 80%;}
+  .anim-tree{animation:tree-balance 4s ease-in-out infinite;transform-origin:bottom center;}
+  .anim-warrior{animation:warrior-pulse 3s ease-in-out infinite;}
+  .anim-crow{animation:crow-hover 2.5s ease-in-out infinite;}
+  .anim-pigeon{animation:pigeon-open 4s ease-in-out infinite;transform-origin:center bottom;}
+  .anim-bridge{animation:bridge-lift 3s ease-in-out infinite;transform-origin:center bottom;}
+  .anim-triangle{animation:triangle-sway 4s ease-in-out infinite;transform-origin:center bottom;}
+
+  .bg-glow{animation:pulse-glow 3s ease-in-out infinite;}
+
+  /* difficulty badge on card */
+  .diff-badge{position:absolute;top:12px;right:12px;z-index:2;}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header fade-in">
+  <div>
+    <h1 class="page-title">Pose <em style="font-style:italic;color:var(--accent2)">Library</em></h1>
+    <p class="page-sub">Animated demonstrations · Sanskrit names · Benefits explained</p>
+  </div>
+  <div style="font-size:13px;color:var(--text2)">{{ poses|length }} poses</div>
+</div>
+
+<div class="content">
+  <!-- Filters -->
+  <div class="fade-in fade-in-1" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:28px;align-items:center">
+    <a href="{{ url_for('poses') }}" class="btn {% if not category and not difficulty %}btn-primary{% else %}btn-ghost{% endif %} btn-sm">All</a>
+    {% for diff in ['Beginner','Intermediate','Advanced'] %}
+    <a href="{{ url_for('poses', difficulty=diff) }}" class="btn {% if difficulty==diff %}btn-primary{% else %}btn-ghost{% endif %} btn-sm">{{ diff }}</a>
+    {% endfor %}
+    <span style="color:var(--text3);font-size:13px;padding:0 4px">|</span>
+    {% for cat in ['Standing','Balance','Backbend','Inversion','Hip Opener','Restoration','Arm Balance'] %}
+    <a href="{{ url_for('poses', category=cat) }}" class="btn {% if category==cat %}btn-secondary{% else %}btn-ghost{% endif %} btn-sm">{{ cat }}</a>
+    {% endfor %}
+  </div>
+
+  <!-- Grid -->
+  <div class="grid-3 fade-in fade-in-2">
+    {% for pose in poses %}
+
+    {# ── Per-pose gradient color ── #}
+    {% if pose.difficulty == 'Beginner' %}
+      {% set fig_color = '#64d2c8' %}
+      {% set bg_from = 'rgba(100,210,200,0.12)' %}
+      {% set bg_to   = 'rgba(100,210,200,0.03)' %}
+    {% elif pose.difficulty == 'Intermediate' %}
+      {% set fig_color = '#e8c97e' %}
+      {% set bg_from = 'rgba(232,201,126,0.12)' %}
+      {% set bg_to   = 'rgba(232,201,126,0.03)' %}
+    {% else %}
+      {% set fig_color = '#f48fb1' %}
+      {% set bg_from = 'rgba(244,143,177,0.12)' %}
+      {% set bg_to   = 'rgba(244,143,177,0.03)' %}
+    {% endif %}
+
+    <div class="pose-card">
+      <!-- Animated figure area -->
+      <div class="pose-anim-wrap" style="background:linear-gradient(160deg,{{ bg_from }},{{ bg_to }})">
+
+        <!-- Glow blob -->
+        <div class="bg-glow" style="position:absolute;width:140px;height:140px;border-radius:50%;
+             background:radial-gradient(circle,{{ fig_color }}22,transparent 70%);"></div>
+
+        <!-- Ground line -->
+        <div style="position:absolute;bottom:28px;left:20%;right:20%;height:1.5px;
+             background:{{ fig_color }};opacity:0.2;border-radius:2px;"></div>
+
+        <!-- ════════════════════════════════
+             SVG ANIMATED FIGURES
+             Each pose is hand-crafted SVG
+             ════════════════════════════════ -->
+
+        {% if pose.name == 'Mountain Pose' %}
+        <!-- Tadasana: upright, arms at sides, slight breathing -->
+        <svg width="100" height="180" viewBox="0 0 100 180" class="fig anim-breathe"
+             style="--fig-color:{{ fig_color }}">
+          <circle cx="50" cy="22" r="14" class="head" stroke-width="3"/>
+          <circle cx="50" cy="22" r="14" class="head-fill"/>
+          <!-- spine -->
+          <line x1="50" y1="36" x2="50" y2="105" class="limb"/>
+          <!-- shoulders -->
+          <line x1="50" y1="50" x2="20" y2="60" class="limb"/>
+          <line x1="50" y1="50" x2="80" y2="60" class="limb"/>
+          <!-- arms down -->
+          <line x1="20" y1="60" x2="16" y2="95" class="limb"/>
+          <line x1="80" y1="60" x2="84" y2="95" class="limb"/>
+          <!-- hips -->
+          <line x1="50" y1="105" x2="33" y2="108" class="limb"/>
+          <line x1="50" y1="105" x2="67" y2="108" class="limb"/>
+          <!-- legs straight down -->
+          <line x1="33" y1="108" x2="30" y2="155" class="limb"/>
+          <line x1="67" y1="108" x2="70" y2="155" class="limb"/>
+          <!-- feet -->
+          <line x1="30" y1="155" x2="22" y2="160" class="limb"/>
+          <line x1="70" y1="155" x2="78" y2="160" class="limb"/>
+        </svg>
+
+        {% elif pose.name == 'Downward Dog' %}
+        <!-- Adho Mukha: inverted V shape, floating -->
+        <svg width="180" height="160" viewBox="0 0 180 160" class="fig anim-float"
+             style="--fig-color:{{ fig_color }}">
+          <!-- head down -->
+          <circle cx="30" cy="62" r="12" class="head" stroke-width="3"/>
+          <circle cx="30" cy="62" r="12" class="head-fill"/>
+          <!-- arms to floor -->
+          <line x1="36" y1="70" x2="22" y2="105" class="limb"/>
+          <line x1="36" y1="70" x2="50" y2="105" class="limb"/>
+          <!-- hands on ground -->
+          <line x1="22" y1="105" x2="16" y2="108" class="limb"/>
+          <line x1="50" y1="105" x2="50" y2="108" class="limb"/>
+          <!-- spine up to hips (peak of V) -->
+          <line x1="36" y1="70" x2="90" y2="38" class="limb"/>
+          <!-- hips -->
+          <circle cx="90" cy="38" r="5" class="joint"/>
+          <!-- legs down to feet -->
+          <line x1="90" y1="38" x2="118" y2="90" class="limb"/>
+          <line x1="90" y1="38" x2="138" y2="95" class="limb"/>
+          <!-- feet -->
+          <line x1="118" y1="90" x2="114" y2="108" class="limb"/>
+          <line x1="138" y1="95" x2="154" y2="108" class="limb"/>
+        </svg>
+
+        {% elif pose.name == 'Warrior I' %}
+        <!-- Virabhadrasana I: lunge, arms up -->
+        <svg width="160" height="190" viewBox="0 0 160 190" class="fig anim-warrior"
+             style="--fig-color:{{ fig_color }}">
+          <circle cx="75" cy="22" r="13" class="head" stroke-width="3"/>
+          <circle cx="75" cy="22" r="13" class="head-fill"/>
+          <!-- arms raised overhead in V -->
+          <line x1="75" y1="35" x2="75" y2="90" class="limb"/>
+          <line x1="75" y1="48" x2="48" y2="20" class="limb"/>
+          <line x1="75" y1="48" x2="102" y2="20" class="limb"/>
+          <!-- hips -->
+          <line x1="75" y1="90" x2="52" y2="98" class="limb"/>
+          <line x1="75" y1="90" x2="98" y2="98" class="limb"/>
+          <!-- front leg bent -->
+          <line x1="52" y1="98" x2="38" y2="148" class="limb"/>
+          <line x1="38" y1="148" x2="32" y2="175" class="limb"/>
+          <!-- back leg straight -->
+          <line x1="98" y1="98" x2="118" y2="155" class="limb"/>
+          <line x1="118" y1="155" x2="130" y2="175" class="limb"/>
+          <!-- feet -->
+          <line x1="32" y1="175" x2="18" y2="180" class="limb"/>
+          <line x1="130" y1="175" x2="145" y2="180" class="limb"/>
+        </svg>
+
+        {% elif pose.name == 'Warrior II' %}
+        <!-- Virabhadrasana II: wide stance, arms out sideways -->
+        <svg width="200" height="180" viewBox="0 0 200 180" class="fig anim-warrior"
+             style="--fig-color:{{ fig_color }}">
+          <circle cx="100" cy="22" r="13" class="head" stroke-width="3"/>
+          <circle cx="100" cy="22" r="13" class="head-fill"/>
+          <!-- spine -->
+          <line x1="100" y1="35" x2="100" y2="95" class="limb"/>
+          <!-- arms stretched wide -->
+          <line x1="100" y1="55" x2="28" y2="60" class="limb"/>
+          <line x1="100" y1="55" x2="172" y2="60" class="limb"/>
+          <!-- hips wide -->
+          <line x1="100" y1="95" x2="62" y2="98" class="limb"/>
+          <line x1="100" y1="95" x2="138" y2="98" class="limb"/>
+          <!-- front leg bent deep -->
+          <line x1="62" y1="98" x2="40" y2="148" class="limb"/>
+          <line x1="40" y1="148" x2="35" y2="170" class="limb"/>
+          <!-- back leg straight -->
+          <line x1="138" y1="98" x2="155" y2="148" class="limb"/>
+          <line x1="155" y1="148" x2="162" y2="170" class="limb"/>
+          <line x1="35" y1="170" x2="22" y2="175" class="limb"/>
+          <line x1="162" y1="170" x2="178" y2="175" class="limb"/>
+        </svg>
+
+        {% elif pose.name == 'Tree Pose' %}
+        <!-- Vrksasana: one leg raised, arms overhead in prayer -->
+        <svg width="110" height="190" viewBox="0 0 110 190" class="fig anim-tree"
+             style="--fig-color:{{ fig_color }}">
+          <circle cx="55" cy="22" r="13" class="head" stroke-width="3"/>
+          <circle cx="55" cy="22" r="13" class="head-fill"/>
+          <!-- spine -->
+          <line x1="55" y1="35" x2="55" y2="100" class="limb"/>
+          <!-- arms up meeting overhead -->
+          <line x1="55" y1="50" x2="30" y2="30" class="limb"/>
+          <line x1="55" y1="50" x2="80" y2="30" class="limb"/>
+          <line x1="30" y1="30" x2="55" y2="18" class="limb"/>
+          <line x1="80" y1="30" x2="55" y2="18" class="limb"/>
+          <!-- hips -->
+          <line x1="55" y1="100" x2="42" y2="104" class="limb"/>
+          <line x1="55" y1="100" x2="68" y2="104" class="limb"/>
+          <!-- standing leg straight -->
+          <line x1="42" y1="104" x2="40" y2="165" class="limb"/>
+          <line x1="40" y1="165" x2="34" y2="172" class="limb"/>
+          <!-- raised leg bent, foot against knee -->
+          <line x1="68" y1="104" x2="54" y2="138" class="limb"/>
+          <line x1="54" y1="138" x2="42" y2="128" class="limb"/>
+        </svg>
+
+        {% elif pose.name == "Child's Pose" %}
+        <!-- Balasana: kneeling forward fold -->
+        <svg width="180" height="120" viewBox="0 0 180 120" class="fig anim-breathe"
+             style="--fig-color:{{ fig_color }}">
+          <!-- head resting forward -->
+          <circle cx="22" cy="60" r="12" class="head" stroke-width="3"/>
+          <circle cx="22" cy="60" r="12" class="head-fill"/>
+          <!-- spine curved forward/down -->
+          <path d="M30 62 Q80 58 110 75 Q130 82 150 80" class="limb" fill="none"/>
+          <!-- arms stretched forward -->
+          <line x1="30" y1="62" x2="8" y2="75" class="limb"/>
+          <line x1="8" y1="75" x2="6" y2="82" class="limb"/>
+          <!-- hips up -->
+          <circle cx="150" cy="80" r="5" class="joint"/>
+          <!-- legs folded under -->
+          <line x1="150" y1="80" x2="162" y2="100" class="limb"/>
+          <line x1="150" y1="80" x2="148" y2="105" class="limb"/>
+          <!-- feet -->
+          <line x1="162" y1="100" x2="170" y2="100" class="limb"/>
+          <line x1="148" y1="105" x2="158" y2="105" class="limb"/>
+        </svg>
+
+        {% elif pose.name == 'Cobra Pose' %}
+        <!-- Bhujangasana: prone, upper body raised -->
+        <svg width="190" height="130" viewBox="0 0 190 130" class="fig anim-cobra"
+             style="--fig-color:{{ fig_color }}">
+          <!-- head up -->
+          <circle cx="22" cy="42" r="12" class="head" stroke-width="3"/>
+          <circle cx="22" cy="42" r="12" class="head-fill"/>
+          <!-- spine arching up -->
+          <path d="M30 48 Q60 55 90 72 Q120 82 160 84" class="limb" fill="none"/>
+          <!-- arms pressed down -->
+          <line x1="40" y1="60" x2="32" y2="82" class="limb"/>
+          <line x1="55" y1="65" x2="60" y2="87" class="limb"/>
+          <!-- legs flat -->
+          <line x1="160" y1="84" x2="168" y2="90" class="limb"/>
+          <line x1="160" y1="84" x2="155" y2="92" class="limb"/>
+          <line x1="168" y1="90" x2="178" y2="88" class="limb"/>
+          <line x1="155" y1="92" x2="164" y2="94" class="limb"/>
+          <!-- hands -->
+          <line x1="32" y1="82" x2="25" y2="80" class="limb"/>
+          <line x1="60" y1="87" x2="52" y2="85" class="limb"/>
+        </svg>
+
+        {% elif pose.name == 'Pigeon Pose' %}
+        <!-- Eka Pada Rajakapotasana: hip opener, front leg bent -->
+        <svg width="190" height="140" viewBox="0 0 190 140" class="fig anim-pigeon"
+             style="--fig-color:{{ fig_color }}">
+          <!-- torso upright -->
+          <circle cx="95" cy="30" r="12" class="head" stroke-width="3"/>
+          <circle cx="95" cy="30" r="12" class="head-fill"/>
+          <line x1="95" y1="42" x2="95" y2="85" class="limb"/>
+          <!-- arms relaxed out -->
+          <line x1="95" y1="55" x2="68" y2="72" class="limb"/>
+          <line x1="95" y1="55" x2="122" y2="72" class="limb"/>
+          <!-- front leg bent across (pigeon) -->
+          <line x1="95" y1="85" x2="55" y2="92" class="limb"/>
+          <line x1="55" y1="92" x2="42" y2="115" class="limb"/>
+          <!-- back leg stretched behind -->
+          <line x1="95" y1="85" x2="138" y2="100" class="limb"/>
+          <line x1="138" y1="100" x2="175" y2="108" class="limb"/>
+          <!-- hands to ground -->
+          <line x1="68" y1="72" x2="60" y2="90" class="limb"/>
+          <line x1="122" y1="72" x2="130" y2="90" class="limb"/>
+        </svg>
+
+        {% elif pose.name == 'Crow Pose' %}
+        <!-- Bakasana: arm balance, knees on triceps -->
+        <svg width="150" height="140" viewBox="0 0 150 140" class="fig anim-crow"
+             style="--fig-color:{{ fig_color }}">
+          <!-- head forward-down -->
+          <circle cx="32" cy="42" r="12" class="head" stroke-width="3"/>
+          <circle cx="32" cy="42" r="12" class="head-fill"/>
+          <!-- spine -->
+          <path d="M38 50 Q70 55 100 62" class="limb" fill="none"/>
+          <!-- arms down to hands on floor -->
+          <line x1="48" y1="54" x2="38" y2="90" class="limb"/>
+          <line x1="70" y1="58" x2="72" y2="92" class="limb"/>
+          <!-- hands -->
+          <line x1="38" y1="90" x2="28" y2="94" class="limb"/>
+          <line x1="72" y1="92" x2="64" y2="96" class="limb"/>
+          <!-- hips high -->
+          <circle cx="100" cy="62" r="5" class="joint"/>
+          <!-- both legs tucked up, feet in air -->
+          <line x1="100" y1="62" x2="115" y2="48" class="limb"/>
+          <line x1="100" y1="62" x2="120" y2="58" class="limb"/>
+          <line x1="115" y1="48" x2="128" y2="36" class="limb"/>
+          <line x1="120" y1="58" x2="135" y2="48" class="limb"/>
+        </svg>
+
+        {% elif pose.name == 'Headstand' %}
+        <!-- Sirsasana: fully inverted, legs up -->
+        <svg width="110" height="200" viewBox="0 0 110 200" class="fig anim-float"
+             style="--fig-color:{{ fig_color }}">
+          <!-- head at bottom -->
+          <circle cx="55" cy="178" r="13" class="head" stroke-width="3"/>
+          <circle cx="55" cy="178" r="13" class="head-fill"/>
+          <!-- forearms on ground -->
+          <line x1="55" y1="165" x2="28" y2="168" class="limb"/>
+          <line x1="55" y1="165" x2="82" y2="168" class="limb"/>
+          <!-- spine going up -->
+          <line x1="55" y1="165" x2="55" y2="100" class="limb"/>
+          <!-- hips -->
+          <line x1="55" y1="100" x2="38" y2="95" class="limb"/>
+          <line x1="55" y1="100" x2="72" y2="95" class="limb"/>
+          <!-- legs straight up -->
+          <line x1="38" y1="95" x2="35" y2="38" class="limb"/>
+          <line x1="72" y1="95" x2="75" y2="38" class="limb"/>
+          <!-- feet at top -->
+          <line x1="35" y1="38" x2="28" y2="28" class="limb"/>
+          <line x1="75" y1="38" x2="82" y2="28" class="limb"/>
+        </svg>
+
+        {% elif pose.name == 'Bridge Pose' %}
+        <!-- Setu Bandhasana: supine, hips lifted -->
+        <svg width="200" height="130" viewBox="0 0 200 130" class="fig anim-bridge"
+             style="--fig-color:{{ fig_color }}">
+          <!-- head on ground -->
+          <circle cx="22" cy="88" r="12" class="head" stroke-width="3"/>
+          <circle cx="22" cy="88" r="12" class="head-fill"/>
+          <!-- neck/shoulders on ground -->
+          <line x1="30" y1="90" x2="65" y2="90" class="limb"/>
+          <!-- arms pressed flat -->
+          <line x1="45" y1="90" x2="38" y2="108" class="limb"/>
+          <line x1="60" y1="90" x2="62" y2="108" class="limb"/>
+          <!-- spine arching up -->
+          <path d="M65 90 Q100 55 135 62" class="limb" fill="none"/>
+          <!-- hips at peak -->
+          <circle cx="135" cy="62" r="5" class="joint"/>
+          <!-- feet on ground -->
+          <line x1="135" y1="62" x2="148" y2="100" class="limb"/>
+          <line x1="135" y1="62" x2="160" y2="98" class="limb"/>
+          <line x1="148" y1="100" x2="148" y2="112" class="limb"/>
+          <line x1="160" y1="98" x2="165" y2="110" class="limb"/>
+          <line x1="148" y1="112" x2="138" y2="115" class="limb"/>
+          <line x1="165" y1="110" x2="178" y2="112" class="limb"/>
+        </svg>
+
+        {% elif pose.name == 'Triangle Pose' %}
+        <!-- Utthita Trikonasana: wide stance, side bend, one arm up -->
+        <svg width="210" height="195" viewBox="0 0 210 195" class="fig anim-triangle"
+             style="--fig-color:{{ fig_color }}">
+          <!-- head tilted sideways -->
+          <circle cx="170" cy="50" r="13" class="head" stroke-width="3"/>
+          <circle cx="170" cy="50" r="13" class="head-fill"/>
+          <!-- torso sideways bend -->
+          <line x1="170" y1="63" x2="110" y2="105" class="limb"/>
+          <!-- top arm reaching up -->
+          <line x1="150" y1="75" x2="172" y2="38" class="limb"/>
+          <!-- bottom arm reaching to shin/ground -->
+          <line x1="130" y1="90" x2="75" y2="132" class="limb"/>
+          <!-- hips -->
+          <line x1="110" y1="105" x2="75" y2="108" class="limb"/>
+          <line x1="110" y1="105" x2="148" y2="108" class="limb"/>
+          <!-- front leg bent slightly -->
+          <line x1="75" y1="108" x2="52" y2="162" class="limb"/>
+          <line x1="52" y1="162" x2="45" y2="178" class="limb"/>
+          <!-- back leg straight -->
+          <line x1="148" y1="108" x2="160" y2="162" class="limb"/>
+          <line x1="160" y1="162" x2="168" y2="178" class="limb"/>
+          <!-- feet -->
+          <line x1="45" y1="178" x2="28" y2="182" class="limb"/>
+          <line x1="168" y1="178" x2="185" y2="182" class="limb"/>
+        </svg>
+
+        {% else %}
+        <!-- Generic standing figure for any unlisted pose -->
+        <svg width="100" height="180" viewBox="0 0 100 180" class="fig anim-sway"
+             style="--fig-color:{{ fig_color }}">
+          <circle cx="50" cy="22" r="14" class="head"/>
+          <circle cx="50" cy="22" r="14" class="head-fill"/>
+          <line x1="50" y1="36" x2="50" y2="105" class="limb"/>
+          <line x1="50" y1="50" x2="20" y2="75" class="limb"/>
+          <line x1="50" y1="50" x2="80" y2="75" class="limb"/>
+          <line x1="50" y1="105" x2="30" y2="155" class="limb"/>
+          <line x1="50" y1="105" x2="70" y2="155" class="limb"/>
+          <line x1="30" y1="155" x2="22" y2="162" class="limb"/>
+          <line x1="70" y1="155" x2="78" y2="162" class="limb"/>
+        </svg>
+        {% endif %}
+
+        <!-- Difficulty badge -->
+        <div class="diff-badge">
+          <span class="badge badge-{{ 'beginner' if pose.difficulty=='Beginner' else 'intermediate' if pose.difficulty=='Intermediate' else 'advanced' }}">
+            {{ pose.difficulty }}
+          </span>
+        </div>
+      </div><!-- /anim-wrap -->
+
+      <!-- Card body -->
+      <div class="pose-body-card">
+        <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:4px">
+          <h3 style="font-size:19px;line-height:1.2">{{ pose.name }}</h3>
+          <span class="badge" style="background:var(--surface2);color:var(--text2);font-size:10px;flex-shrink:0;margin-top:3px">
+            {{ pose.category }}
+          </span>
+        </div>
+        <div style="font-size:12px;font-style:italic;color:var(--accent2);margin-bottom:12px">{{ pose.sanskrit }}</div>
+        <p style="font-size:13px;color:var(--text2);line-height:1.65;margin-bottom:14px">{{ pose.description }}</p>
+        <div style="font-size:12px;color:{{ fig_color }};background:{{ bg_from }};
+                    padding:10px 14px;border-radius:8px;border-left:3px solid {{ fig_color }};line-height:1.6">
+          <strong style="display:block;font-size:10px;text-transform:uppercase;
+                         letter-spacing:0.1em;opacity:0.75;margin-bottom:4px">Benefits</strong>
+          {{ pose.benefits }}
+        </div>
+      </div>
+    </div><!-- /pose-card -->
+    {% endfor %}
+  </div>
+
+  {% if not poses %}
+  <div style="text-align:center;padding:64px;color:var(--text2)">
+    <div style="font-size:48px;margin-bottom:16px">🧘</div>
+    <div>No poses match your filter. <a href="{{ url_for('poses') }}" style="color:var(--accent2)">Clear filters</a></div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
